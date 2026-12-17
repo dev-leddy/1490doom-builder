@@ -2,6 +2,7 @@
 // ?tts=1 → returns JSON payload for tabletop simulator integration
 // default  → 302 redirect to /#<encoded> (SPA decodes as normal)
 import { decodeCompany } from '../lib/decode.js'
+import { scriptJson } from '../lib/share.js'
 
 export async function onRequestGet(context) {
   const code = context.params.code
@@ -29,13 +30,14 @@ export async function onRequestGet(context) {
 
   // Store encoded value in sessionStorage then navigate to root.
   // Avoids all fragment-stripping issues with HTTP redirects.
-  const encoded = JSON.stringify(row.encoded)
-  const origin  = JSON.stringify(url.origin)
+  // The stored value goes into an inline script, so it is escaped for that (lib/share.js).
+  const encoded = scriptJson(row.encoded)
+  const origin  = scriptJson(url.origin)
   return new Response(
     `<!DOCTYPE html><html><head><meta charset="utf-8"><script>` +
     `try{sessionStorage.setItem('__pendingShare',${encoded})}catch(e){}` +
     `location.replace(${origin}+'/');` +
     `</script></head><body></body></html>`,
-    { status: 200, headers: { 'Content-Type': 'text/html' } }
+    { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Content-Type-Options': 'nosniff' } }
   )
 }

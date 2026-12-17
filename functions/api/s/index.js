@@ -1,5 +1,6 @@
 // POST /api/s — generate a short link for a company encoding
 import { json } from '../../_middleware.js'
+import { isShareCode, ENCODED_MAX } from '../../lib/share.js'
 
 const CHARS = 'abcdefghijklmnopqrstuvwxyz0123456789'
 const CODE_LEN = 7
@@ -14,8 +15,11 @@ export async function onRequestPost(context) {
   let body
   try { body = await context.request.json() } catch { return json({ error: 'Invalid JSON' }, 400) }
 
-  const { encoded } = body
+  const encoded = body?.encoded
   if (!encoded || typeof encoded !== 'string') return json({ error: 'Missing encoded' }, 400)
+  // Only a company share code is stored: it is served back to whoever opens the link
+  if (encoded.length > ENCODED_MAX) return json({ error: 'Company is too large to share by short link' }, 413)
+  if (!isShareCode(encoded)) return json({ error: 'Not a share code' }, 400)
 
   const origin = new URL(context.request.url).origin
 
