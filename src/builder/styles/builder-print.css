@@ -394,6 +394,34 @@
       color: #7a3d1a;
     }
 
+    /* COMPANION — the Beastmaster's animal, under the owner's abilities */
+    .pr-companion {
+      margin-top: 3pt;
+      padding: 2pt 3pt;
+      border-left: 1.5pt solid #000;
+      border-top: 0.5pt dashed #000;
+    }
+    .pr-companion-head {
+      display: flex;
+      align-items: baseline;
+      gap: 4pt;
+      flex-wrap: wrap;
+      margin-bottom: 1.5pt;
+    }
+    .pr-companion-name {
+      font-family: 'Oswald', sans-serif; text-transform: uppercase;
+      font-size: 9pt;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+    .pr-companion-kind, .pr-companion-bonus {
+      font-family: 'Oswald', sans-serif; text-transform: uppercase;
+      font-size: 7pt;
+      letter-spacing: 0.1em;
+    }
+    .pr-companion-bonus { font-weight: 700; }
+    .pr-vit-track-companion { border-bottom: none; }
+
     /* VITALITY TRACKER — at top of tracking panel */
     .pr-vit-track {
       display: flex;

@@ -4,6 +4,7 @@ import { WARRIORS, MARKS_MAP } from '../data/warriors'
 import { WEAPONS, CLIMBING_ITEMS, CLIMBING_DESCS, CONSUMABLES } from '../data/weapons'
 import { ACTION_DEFS, STATUS_DEFS, CACHE_ITEMS, FALL_BANDS, fallDamage } from '../data/items'
 import { WARRIOR_IMAGES, MARK_IMAGES, ITEM_ICONS } from '../data/images'
+import { COMPANIONS, companionBonusLabel, companionDisplayName } from '../data/companions'
 import { getEffectiveStats, improvedStats, statTone } from '../utils/stats'
 
 function isOPGDesc(desc) {
@@ -14,6 +15,14 @@ function getMarkImg(mark) {
   // Legacy compatibility: some older builds re-used an image for Ashbound.
   if (mark === 'Ashbound' && !MARK_IMAGES.Ashbound) return MARK_IMAGES['Wretched Survivors'] || ''
   return MARK_IMAGES[mark] || ''
+}
+
+// The animal that comes with a class (Beastmaster's menagerie), with its short rules
+function companionFor(slot, wdata) {
+  const key = typeof slot.companion === 'string' ? slot.companion : slot.companion?.name
+  const data = wdata?.companion && COMPANIONS[key]
+  if (!data) return null
+  return { name: companionDisplayName(slot, key), data, abilityName: data.ability.name, bonus: companionBonusLabel(key), vit: wdata.companion.vit }
 }
 
 export default function PrintRoster() {
@@ -124,6 +133,7 @@ export default function PrintRoster() {
           if (spent.includes('climbing') && slot.climbing && slot.climbing !== 'None') upgradeLines.push(`Climbing: ${slot.climbing}`)
           if (spent.includes('consumable') && slot.consumable && slot.consumable !== 'None') upgradeLines.push(`Item: ${slot.consumable}`)
 
+          const companion = companionFor(slot, wdata)
           const stats = getEffectiveStats(slot)
           const vit = stats.VIT.value
 
@@ -219,6 +229,27 @@ export default function PrintRoster() {
                   )
                 })()}
 
+                {companion ? (
+                  <div className="pr-companion">
+                    <div className="pr-companion-head">
+                      <span className="pr-companion-name">{companion.name}</span>
+                      <span className="pr-companion-kind">Companion · VIT {companion.vit}</span>
+                      <span className="pr-companion-bonus">{companion.bonus}</span>
+                    </div>
+                    {companion.data.passive ? (
+                      <div className="pr-ability">
+                        <span className="pr-ability-name">{companion.data.passive.name}</span>
+                        {' — '}{companion.data.passive.desc}
+                      </div>
+                    ) : null}
+                    <div className="pr-ability">
+                      <span className="pr-ability-name">{companion.abilityName}</span>
+                      <span className="pr-ability-opg"> [OPG]</span>
+                      {' — '}{companion.data.ability.desc}
+                    </div>
+                  </div>
+                ) : null}
+
               </div>
 
               {/* ── Tracking panel ── */}
@@ -228,6 +259,16 @@ export default function PrintRoster() {
                     <div key={vi} className="pr-vit-box" />
                   ))}
                 </div>
+                {companion ? (
+                  <>
+                    <div className="pr-tracking-header" style={{ marginTop: '4pt' }}>{companion.name} VIT</div>
+                    <div className="pr-vit-track pr-vit-track-companion">
+                      {Array.from({ length: companion.vit }).map((_, vi) => (
+                        <div key={vi} className="pr-vit-box" />
+                      ))}
+                    </div>
+                  </>
+                ) : null}
                 <div className="pr-tracking-header" style={{marginTop:'4pt'}}>Statuses / Cache</div>
                 <div className="pr-track-blank-box" />
               </div>

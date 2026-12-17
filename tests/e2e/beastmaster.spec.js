@@ -57,6 +57,12 @@ test.describe('Beastmaster', () => {
     await expect(statVal(card, 'COM')).toHaveText('4+')
     await expect(card).toContainText('STUN')
     await expect(card).not.toContainText('SUNDER WEAPON')
+
+    // the printed Doom Company Roster carries the animal too: name, rule and its own 4 VIT boxes
+    const printed = page.locator('#print-roster .pr-card').first()
+    await expect(printed.locator('.pr-companion')).toContainText('Cat')
+    await expect(printed.locator('.pr-companion')).toContainText('Once per game, spend an action to Stun')
+    await expect(printed.locator('.pr-vit-track-companion .pr-vit-box')).toHaveCount(4)
   })
 
   test('the chosen animal survives a share link', async ({ page }) => {
