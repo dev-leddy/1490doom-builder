@@ -49,6 +49,25 @@ test('a short link opens the company; after saving a copy, Play starts a game', 
   await expect(friend.locator('.tk-card')).toBeVisible()
 })
 
+test('a first visit is not reloaded when the service worker installs: the shared company stays', async ({ browser }) => {
+  const owner = await (await browser.newContext({ viewport: { width: 420, height: 900 } })).newPage()
+  await signUp(owner, 'Owner')
+  await createCompany(owner, { name: 'First Visit Co', warriors: ['Fighter', 'Scout'] })
+  await waitForSaved(owner)
+  const { payload } = await shareLink(owner)
+
+  // The built app on the backend has the service worker (the dev server has none)
+  const guest = await (await browser.newContext({ viewport: { width: 420, height: 900 } })).newPage()
+  await guest.goto('http://localhost:8788/#' + payload)
+  await expect(guest.locator('.share-view-banner')).toContainText('view only')
+  await guest.evaluate(() => { window.__sameVisit = true })
+  // the worker installs, caches the app and takes control of this page
+  await guest.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 45_000 })
+  await guest.waitForTimeout(1500) // a reload would have started by now
+  expect(await guest.evaluate(() => window.__sameVisit)).toBe(true)
+  await expect(guest.locator('.share-view-banner')).toContainText('view only')
+})
+
 test.describe('signed-in menu and company list', () => {
   test.beforeEach(async ({ page }) => { await signUp(page) })
 

@@ -4,21 +4,41 @@
 
 import { create } from 'zustand'
 
-export const useAuthStore = create((set) => ({
+// Asking again after a check that got no answer (offline, server error): on reconnecting,
+// and on a timer that backs off
+const RETRY_MS = [5_000, 15_000, 60_000]
+let retryTimer = null
+let retryCount = 0
+let listening = false
+
+export const useAuthStore = create((set, get) => ({
   user: null,
   status: 'loading',
 
   fetchMe: async () => {
+    clearTimeout(retryTimer)
     try {
       const res = await fetch('/api/auth/me', { credentials: 'include' })
       if (res.ok) {
         const user = await res.json()
+        retryCount = 0
         set({ user, status: 'authed' })
-      } else {
-        set({ user: null, status: 'guest' })
+        return
       }
-    } catch {
-      set({ user: null, status: 'guest' })
+      // The server says there is no session: signed out
+      if (res.status === 401 || res.status === 403) {
+        retryCount = 0
+        set({ user: null, status: 'guest' })
+        return
+      }
+    } catch { /* no answer: handled below */ }
+    // No answer either way. Someone who was signed in stays signed in (their edits keep
+    // queueing for the cloud); otherwise show the guest view for now. Ask again shortly.
+    if (!get().user) set({ status: 'guest' })
+    retryTimer = setTimeout(() => get().fetchMe(), RETRY_MS[Math.min(retryCount++, RETRY_MS.length - 1)])
+    if (!listening && typeof window !== 'undefined') {
+      listening = true
+      window.addEventListener('online', () => get().fetchMe())
     }
   },
 
@@ -26,6 +46,7 @@ export const useAuthStore = create((set) => ({
     try {
       await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' })
     } catch { /* ignore */ }
+    clearTimeout(retryTimer)
     set({ user: null, status: 'guest' })
   },
 

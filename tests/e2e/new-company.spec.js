@@ -12,6 +12,37 @@ test.describe('New Company wizard', () => {
     await expect(page.locator('.ncp-btn--primary')).toBeEnabled()
   })
 
+  test('on a narrow phone both footer buttons fit the screen', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 780 })
+    await openWizard(page)
+    const fits = async width => {
+      const boxes = []
+      for (const btn of await page.locator('.ncp-footer .ncp-btn').all()) {
+        const box = await btn.boundingBox()
+        expect(box.x).toBeGreaterThanOrEqual(0)
+        expect(box.x + box.width).toBeLessThanOrEqual(width)
+        expect(box.height).toBeGreaterThanOrEqual(44)
+        // the label is inside the button, not spilling out of it
+        expect(await btn.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+        boxes.push(box)
+      }
+      // side by side, not on top of each other
+      expect(boxes[0].x + boxes[0].width).toBeLessThanOrEqual(boxes[1].x)
+      return boxes
+    }
+    // empty: the hint sits on its own line above the buttons
+    const [first] = await fits(360)
+    const hint = await page.locator('.ncp-footer-hint').boundingBox()
+    expect(hint.y + hint.height).toBeLessThanOrEqual(first.y)
+    await page.locator('.ncp-mode-pill', { hasText: /campaign/i }).click()
+    await expect(page.locator('.ncp-btn--primary')).toHaveText(/begin campaign/i)
+    await fits(360) // the longest label
+    await page.setViewportSize({ width: 320, height: 640 })
+    await fits(320) // the narrowest phones
+    await pickWarrior(page, 0, 'Fighter')
+    await fits(320)
+  })
+
   test('a class can only be picked once', async ({ page }) => {
     await openWizard(page)
     await page.locator('.ncp-party .ncp-tile-main').nth(0).click()

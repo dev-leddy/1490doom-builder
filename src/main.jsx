@@ -2,17 +2,27 @@ import { createRoot } from 'react-dom/client'
 import './styles/global.css'
 import App from './App'
 import { initTheme } from './utils/theme'
+import { useBuilderStore } from './store/builderStore'
+import { encodeCompany } from './store/builderEncoding'
 
 // Apply stored theme before React mounts to prevent flash
 initTheme()
 
-// When a new service worker takes over, reload so users get the latest version.
+// When a new service worker replaces the one this page loaded with, reload so users get the
+// latest version. A first visit has no worker yet: its first one taking over is not an update,
+// and reloading then would interrupt a visitor seconds after they arrive.
 if ('serviceWorker' in navigator) {
+  const hadWorker = !!navigator.serviceWorker.controller
   let reloading = false
 
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (reloading) return
+    if (!hadWorker || reloading) return
     reloading = true
+    // A shared company on screen lives only in memory: hand it to the reloaded page (App.jsx)
+    try {
+      const s = useBuilderStore.getState()
+      if (s.viewingShare) sessionStorage.setItem('__pendingShare', encodeCompany(s))
+    } catch { /* storage unavailable */ }
     window.location.reload()
   })
 

@@ -5,12 +5,14 @@ import QuizPage from './QuizPage'
 if (window.location.pathname === '/') {
   window.location.replace('/index.html')
 } else {
-  // When a new service worker takes over, reload so users get the latest version.
+  // When a new service worker replaces the one this page loaded with, reload so users get the
+  // latest version. Not on a first visit: that would restart the quiz under the visitor.
   if ('serviceWorker' in navigator) {
+    const hadWorker = !!navigator.serviceWorker.controller
     let reloading = false
 
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (reloading) return
+      if (!hadWorker || reloading) return
       reloading = true
       window.location.reload()
     })

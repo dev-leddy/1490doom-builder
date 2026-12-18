@@ -4467,6 +4467,16 @@ button.eq-slot:focus-visible { outline: 2px solid var(--blood); outline-offset: 
   color: rgba(255, 255, 255, 0.6);
 }
 .ncp-btn--primary:disabled { opacity: 0.4; cursor: not-allowed; }
+/* Phones: the hint takes its own line above the buttons, so both buttons fit the width */
+@media (max-width: 480px) {
+  .ncp-footer { flex-wrap: wrap; gap: 0.5rem; padding: 0.75rem 1rem; }
+  .ncp-footer .ncp-footer-hint { order: -1; flex: 0 0 100%; text-align: center; padding: 0; }
+  .ncp-footer .ncp-footer-hint:empty { display: none; }
+  .ncp-footer .ncp-btn { flex: 1 1 auto; justify-content: center; min-height: 44px; padding: 0.7rem 0.6rem; }
+}
+@media (max-width: 350px) {
+  .ncp-footer .ncp-btn { font-size: 0.75rem; letter-spacing: 0.06em; padding: 0.7rem 0.4rem; }
+}
 
 /* ── NEW COMPANY: PARTY PORTRAITS ────────────────────────── */
 /* Fixed-size RPG-style portrait tiles instead of full-width rows */
