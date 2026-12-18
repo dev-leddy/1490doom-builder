@@ -26,6 +26,29 @@ test('shared link: read-only for guests, saved to the account after signing in',
   await expect.poll(async () => guest.evaluate(async () => (await (await fetch('/api/companies', { credentials: 'include' })).json()).companies.map(c => c.name))).toContain('Shared Co')
 })
 
+test('a short link opens the company; after saving a copy, Play starts a game', async ({ browser }) => {
+  const owner = await (await browser.newContext({ viewport: { width: 420, height: 900 } })).newPage()
+  await signUp(owner, 'Owner')
+  await createCompany(owner, { name: 'Linked Co', warriors: ['Fighter', 'Scout'] })
+  await waitForSaved(owner)
+  const { code } = await shareLink(owner)
+
+  // Open the link on the backend itself, which serves the built app as production does: the
+  // hand-off page returns to its own origin, so through the dev proxy the hand-off is lost.
+  // (No service worker here: its first install reloads the page.)
+  const friend = await (await browser.newContext({ viewport: { width: 420, height: 900 }, serviceWorkers: 'block' })).newPage()
+  await signUp(friend, 'Friend')
+  await friend.goto('http://localhost:8788/s/' + code)
+  await expect(friend.locator('.share-view-banner')).toContainText('view only')
+  await expect(friend.locator('.auth-avatar-btn')).toBeVisible() // signed in, so the button saves
+  await expect(friend.locator('.share-view-banner-btn')).toHaveText('Save to my companies')
+  await friend.locator('.share-view-banner-btn').click()
+  await expect(friend.locator('.share-view-banner')).toHaveCount(0)
+  // play mode used to be missing from the page for the rest of the visit
+  await friend.locator('.builder-play-pill').click()
+  await expect(friend.locator('.tk-card')).toBeVisible()
+})
+
 test.describe('signed-in menu and company list', () => {
   test.beforeEach(async ({ page }) => { await signUp(page) })
 

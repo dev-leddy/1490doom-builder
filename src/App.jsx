@@ -33,19 +33,13 @@ export default function App() {
     }
   }, [])
 
-  if (hashLoaded) {
-    return (
-      <div className="app">
-        <BuilderPage key="shared" initialView="builder" />
-        {toast && <Toast message={toast} />}
-        <span className="app-version">v{__APP_VERSION__}</span>
-      </div>
-    )
-  }
-
+  // A company opened from a share link starts on the builder; everything else (play mode,
+  // the resume prompt) works as usual from there
   return (
     <div className="app">
-      {trackerActive ? <TrackerPage /> : <BuilderPage initialView={returnToBuilder ? 'builder' : undefined} />}
+      {trackerActive
+        ? <TrackerPage />
+        : <BuilderPage key={hashLoaded ? 'shared' : 'app'} initialView={hashLoaded || returnToBuilder ? 'builder' : undefined} />}
       {toast && <Toast message={toast} />}
       {showRestorePrompt && <RestorePromptModal />}
       <PollHost />

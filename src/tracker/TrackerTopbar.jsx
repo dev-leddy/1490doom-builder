@@ -10,7 +10,7 @@ import { campaignProgress } from '../store/campaign'
 import { RESULT_LETTER, RESULT_NAME } from '../builder/campaignUi'
 
 export default function TrackerTopbar() {
-  const { mark, companyName, companyAvatar, round, changeRound, warriors, resetTracker, closeTracker, openMarkPopup, refOpen, openRef, closeRef } = useTrackerStore()
+  const { mark, companyName, companyAvatar, round, changeRound, warriors, resetTracker, leaveTracker, openMarkPopup, refOpen, openRef, closeRef } = useTrackerStore()
   const trackerCampaign = useTrackerStore(s => s.campaign)
   const { companyMode, campaignGame, campaign, slots } = useBuilderStore()
   const isCampaign = companyMode === 'campaign'
@@ -157,14 +157,14 @@ export default function TrackerTopbar() {
             </button>
             <button
               className="tk-menu-item tk-menu-item--exit"
-              onClick={() => { setMenuOpen(false); closeTracker() }}
+              onClick={() => { setMenuOpen(false); leaveTracker() }}
             >
               <span className="tk-menu-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M15 12H4" /><path d="M8 8l-4 4 4 4" /><path d="M11 4h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7" /></svg>
               </span>
               <span className="tk-menu-text">
                 <span className="tk-menu-label">Exit to Builder</span>
-                <span className="tk-menu-sub">Leave play mode</span>
+                <span className="tk-menu-sub">Your game is kept. Press Play to resume</span>
               </span>
             </button>
           </div>

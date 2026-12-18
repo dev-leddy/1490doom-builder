@@ -111,6 +111,10 @@ function gameSnapshot(state) {
   }
 }
 
+// The save sent when leaving play mode, so Play can wait for it before asking the server
+let _leaveSave = Promise.resolve()
+export const gameSaveSettled = () => _leaveSave
+
 function persistState(get, delay = PERSIST_DEBOUNCE_MS) {
   clearTimeout(_persistTimer)
   _persistTimer = setTimeout(async () => {
@@ -195,6 +199,18 @@ export const useTrackerStore = create((set, get) => ({
     persistState(get, 0)
     return true
   },
+  // Leave play mode and keep the game: Play offers to resume it. Saves once more first,
+  // while the game still counts as active.
+  leaveTracker() {
+    const state = get()
+    clearTimeout(_persistTimer)
+    if (state.active && state.companyId) {
+      _leaveSave = saveGame(state.companyId, gameSnapshot(state))
+        .catch(err => console.warn('[cloud] game save on leaving failed:', err))
+    }
+    set({ active: false, returnToBuilder: true })
+  },
+  // The game is over: delete the saved game
   closeTracker() {
     discardCloudGame(get().companyId)
     set({ active: false, returnToBuilder: true, sessionId: null, savedBuilderSlots: null, restored: false })

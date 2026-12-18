@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import BottomSheet from '../shared/BottomSheet'
 import { useBuilderStore } from '../store/builderStore'
 import { getAvatarSrc } from '../data/avatars'
-import { useTrackerStore } from '../store/trackerStore'
+import { useTrackerStore, gameSaveSettled } from '../store/trackerStore'
 import { MARK_ID_MAP } from '../data/quizData'
 import CompanyHeader from './CompanyHeader'
 import WarriorRoster from './WarriorRoster'
@@ -275,6 +275,7 @@ export default function BuilderPage({ initialView = null }) {
     }
     if (!requireLogin('Sign in to play. Your game is saved so you can pick it up on any device.')) return
     try {
+      await gameSaveSettled() // a game just left is still being saved
       const saved = await loadGame(builderState.companyId)
       if (saved?.data?.active) { useTrackerStore.getState().promptRestore(saved); return }
       // Campaign: warriors with IP they could still spend get a reminder first (not when resuming)

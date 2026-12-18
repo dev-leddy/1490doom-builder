@@ -48,7 +48,7 @@ export function gameEndProps(data, savedAt, reason) {
   const started = gameStartedAt(data?.sessionId)
   return {
     ...gameProps(data),
-    reason, // 'closed' (left play mode) | 'replaced' (a new game started over it)
+    reason, // 'closed' (the game was finished and recorded) | 'replaced' (a new game started over it)
     rounds: Number(data?.round) || 1,
     minutes: started && savedAt > started ? Math.round((savedAt - started) / 60000) : null,
     fallen: warriors.filter(w => w?.dead || w?.currentVit === 0).length,

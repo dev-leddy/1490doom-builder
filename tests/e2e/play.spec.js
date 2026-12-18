@@ -72,6 +72,39 @@ test.describe('play mode', () => {
     await expect(page.locator('.tk-vit-count')).toHaveText(after)
   })
 
+  test('Exit to Builder keeps the game, and closing the resume prompt does not discard it', async ({ page }) => {
+    await createCompany(page, { name: 'Keep Co', warriors: ['Fighter'] })
+    await waitForSaved(page)
+    await startPlay(page)
+    const count = page.locator('.tk-vit-count')
+    const before = await count.innerText()
+    await page.locator('.tk-vit-box').nth(Number(before.split('/')[1]) - 1).click()
+    await expect(count).not.toHaveText(before)
+    const after = await count.innerText()
+
+    // leave straight away (no wait for the debounced save): the game is saved on the way out
+    await page.getByRole('button', { name: 'Menu' }).click()
+    await expect(page.locator('.tk-menu-item--exit')).toContainText('Your game is kept')
+    await page.locator('.tk-menu-item--exit').click()
+    await expect(page.locator('.builder-play-pill')).toBeVisible()
+
+    // Play offers the game back; closing the prompt is not an answer
+    await page.locator('.builder-play-pill').click()
+    await expect(page.getByText('RESUME GAME?')).toBeVisible()
+    await page.locator('.co-sheet-close').click()
+    await expect(page.getByText('RESUME GAME?')).toHaveCount(0)
+    await expect(page.locator('.tk-card')).toHaveCount(0) // still in the builder, no new game
+
+    // it is still there after a reload
+    await page.reload()
+    await openCompany(page, 'Keep Co')
+    await page.locator('.builder-play-pill').click()
+    await expect(page.getByText('RESUME GAME?')).toBeVisible()
+    await page.getByRole('button', { name: 'RESTORE GAME' }).click()
+    await dismissMarkPopup(page)
+    await expect(page.locator('.tk-vit-count')).toHaveText(after)
+  })
+
   test('an expended item can be undone: tap it, confirm, it is back', async ({ page }) => {
     await createCompany(page, { warriors: ['Fighter'] })
     await startPlay(page)

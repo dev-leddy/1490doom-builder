@@ -31,7 +31,7 @@ export default function RestorePromptModal() {
   return (
     <BottomSheet
       title="RESUME GAME?"
-      onClose={handleNewGame}
+      onClose={() => setShowRestorePrompt(false)} // closing is not an answer: the saved game stays
       footer={
         <div style={{ display: 'flex', gap: '0.5rem', width: '100%' }}>
           <button
