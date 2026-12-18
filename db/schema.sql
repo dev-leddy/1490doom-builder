@@ -96,6 +96,13 @@ CREATE TABLE IF NOT EXISTS poll_answers (
   PRIMARY KEY (poll_id, user_id)
 );
 
+-- Rate limits (010): one row per action, window length and visitor (functions/lib/rateLimit.js)
+CREATE TABLE IF NOT EXISTS rate_limits (
+  key          TEXT    PRIMARY KEY,                 -- '<action>:<window seconds>:<visitor network address>'
+  window_start INTEGER NOT NULL,                    -- unix ms
+  count        INTEGER NOT NULL
+);
+
 CREATE UNIQUE INDEX IF NOT EXISTS idx_short_links_encoded ON short_links(encoded);
 CREATE INDEX IF NOT EXISTS idx_campaign_events_company ON campaign_events(company_id, seq);
 CREATE INDEX IF NOT EXISTS idx_game_sessions_user ON game_sessions(user_id);

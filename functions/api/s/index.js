@@ -1,6 +1,7 @@
 // POST /api/s — generate a short link for a company encoding
 import { json } from '../../_middleware.js'
 import { isShareCode, ENCODED_MAX } from '../../lib/share.js'
+import { rateLimit } from '../../lib/rateLimit.js'
 
 const CHARS = 'abcdefghijklmnopqrstuvwxyz0123456789'
 const CODE_LEN = 7
@@ -12,6 +13,9 @@ function generateCode() {
 }
 
 export async function onRequestPost(context) {
+  const limited = await rateLimit(context, 'share')
+  if (limited) return limited
+
   let body
   try { body = await context.request.json() } catch { return json({ error: 'Invalid JSON' }, 400) }
 

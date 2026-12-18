@@ -1,5 +1,6 @@
 // POST /api/auth/email/register
 import { randomHex, json } from '../../../_middleware.js'
+import { rateLimit } from '../../../lib/rateLimit.js'
 import { hashPassword } from '../../../lib/crypto.js'
 
 const AVATAR_KEYS = [
@@ -9,6 +10,9 @@ const AVATAR_KEYS = [
 
 export async function onRequestPost(context) {
   const { env, request } = context
+
+  const limited = await rateLimit(context, 'register')
+  if (limited) return limited
 
   let body
   try { body = await request.json() } catch { return json({ error: 'Invalid JSON' }, 400) }

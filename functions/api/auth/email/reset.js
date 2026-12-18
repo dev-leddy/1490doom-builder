@@ -1,9 +1,13 @@
 // POST /api/auth/email/reset
 import { randomHex, json } from '../../../_middleware.js'
 import { hashPassword } from '../../../lib/crypto.js'
+import { rateLimit } from '../../../lib/rateLimit.js'
 
 export async function onRequestPost(context) {
   const { env, request } = context
+
+  const limited = await rateLimit(context, 'reset')
+  if (limited) return limited
 
   let body
   try { body = await request.json() } catch { return json({ error: 'Invalid JSON' }, 400) }

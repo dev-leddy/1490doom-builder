@@ -1,11 +1,15 @@
 // POST /api/auth/email/forgot
 import { randomHex, json } from '../../../_middleware.js'
+import { rateLimit } from '../../../lib/rateLimit.js'
 
 const FOUR_HOURS_MS = 4 * 60 * 60 * 1000
 const ONE_HOUR_MS   = 60 * 60 * 1000
 
 export async function onRequestPost(context) {
   const { env, request } = context
+
+  const limited = await rateLimit(context, 'forgot')
+  if (limited) return limited
 
   let body
   try { body = await request.json() } catch { return json({ ok: true }) }

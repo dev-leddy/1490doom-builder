@@ -1,11 +1,15 @@
 // POST /api/auth/email/login
 import { randomHex, json } from '../../../_middleware.js'
+import { rateLimit } from '../../../lib/rateLimit.js'
 import { verifyPassword } from '../../../lib/crypto.js'
 
 const INVALID_MSG = 'Invalid email or password'
 
 export async function onRequestPost(context) {
   const { env, request } = context
+
+  const limited = await rateLimit(context, 'login')
+  if (limited) return limited
 
   let body
   try { body = await request.json() } catch { return json({ error: 'Invalid JSON' }, 400) }
