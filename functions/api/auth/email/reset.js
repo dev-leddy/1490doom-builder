@@ -27,16 +27,14 @@ export async function onRequestPost(context) {
     return json({ error: 'Reset link is invalid or has expired' }, 400)
   }
 
-  // Hash new password and update user
+  // Set the new password, sign the account out everywhere, and drop every reset link for it
+  // (one-time use). Whoever knew the old password, or was still signed in, is out.
   const passwordHash = await hashPassword(password)
-  await env.DB.prepare(
-    `UPDATE users SET password_hash = ? WHERE id = ?`
-  ).bind(passwordHash, row.user_id).run()
-
-  // Delete token (one-time use)
-  await env.DB.prepare(
-    `DELETE FROM password_reset_tokens WHERE token = ?`
-  ).bind(token).run()
+  await env.DB.batch([
+    env.DB.prepare(`UPDATE users SET password_hash = ? WHERE id = ?`).bind(passwordHash, row.user_id),
+    env.DB.prepare(`DELETE FROM sessions WHERE user_id = ?`).bind(row.user_id),
+    env.DB.prepare(`DELETE FROM password_reset_tokens WHERE user_id = ?`).bind(row.user_id),
+  ])
 
   // Auto-login: create session
   const sessionId = randomHex(32)

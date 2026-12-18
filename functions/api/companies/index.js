@@ -16,6 +16,7 @@
 import { json } from '../../_middleware.js'
 import { validateEvents, insertEventStatements, unloggedEvent } from '../../lib/campaignEvents.js'
 import { logEvent, companyProps } from '../../lib/metrics.js'
+import { COMPANY_DATA_MAX, COMPANIES_PER_USER_MAX, COMPANY_NAME_MAX, COMPANY_ID_MAX, declaredTooLarge, tooLarge } from '../../lib/limits.js'
 
 export async function onRequestGet(context) {
   const user = context.data.user
@@ -39,12 +40,17 @@ export async function onRequestPost(context) {
   const user = context.data.user
   if (!user) return json({ error: 'unauthenticated' }, 401)
 
+  if (declaredTooLarge(context.request, COMPANY_DATA_MAX)) return tooLarge('This company')
   let body
   try { body = await context.request.json() } catch { return json({ error: 'Invalid JSON' }, 400) }
 
-  const { id, name, mode, baseSavedAt } = body
-  let { data } = body
+  const { id, name, mode, baseSavedAt } = body || {}
+  let { data } = body || {}
   if (!id || !name || !data) return json({ error: 'Missing required fields' }, 400)
+  if (typeof id !== 'string' || id.length > COMPANY_ID_MAX || typeof name !== 'string' || name.length > COMPANY_NAME_MAX) {
+    return json({ error: 'Invalid company id or name' }, 400)
+  }
+  if (JSON.stringify(data).length > COMPANY_DATA_MAX) return tooLarge('This company')
   const { valid: events } = validateEvents(body.events)
   const db = context.env.DB
 
@@ -61,6 +67,13 @@ export async function onRequestPost(context) {
       error: 'conflict',
       company: { id, name: existing.name, mode: existing.mode, saved_at: existing.saved_at, data: JSON.parse(existing.data) },
     }, 409)
+  }
+
+  if (!existing) {
+    const owned = await db.prepare(`SELECT COUNT(*) AS n FROM companies WHERE user_id = ?`).bind(user.id).first()
+    if ((owned?.n || 0) >= COMPANIES_PER_USER_MAX) {
+      return json({ error: `An account can hold ${COMPANIES_PER_USER_MAX} companies. Delete one to save another.` }, 400)
+    }
   }
 
   let storedData = null

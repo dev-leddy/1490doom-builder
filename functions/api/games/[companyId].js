@@ -7,6 +7,7 @@
 // DELETE ends the game. Logged to metric_events (lib/metrics.js).
 import { json } from '../../_middleware.js'
 import { logEvent, gameProps, gameEndProps } from '../../lib/metrics.js'
+import { GAME_DATA_MAX, COMPANY_ID_MAX, declaredTooLarge, tooLarge } from '../../lib/limits.js'
 
 export async function onRequestGet(context) {
   const user = context.data.user
@@ -33,9 +34,12 @@ export async function onRequestPut(context) {
   const user = context.data.user
   if (!user) return json({ error: 'unauthenticated' }, 401)
 
+  if (String(context.params.companyId).length > COMPANY_ID_MAX) return json({ error: 'Invalid company id' }, 400)
+  if (declaredTooLarge(context.request, GAME_DATA_MAX)) return tooLarge('This game')
   let body
   try { body = await context.request.json() } catch { return json({ error: 'Invalid JSON' }, 400) }
   if (!body?.data) return json({ error: 'Missing data' }, 400)
+  if (JSON.stringify(body.data).length > GAME_DATA_MAX) return tooLarge('This game')
 
   const before = await previousGame(context, user)
   const savedAt = Date.now()
